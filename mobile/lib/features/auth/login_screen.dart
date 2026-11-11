@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/shared_widgets.dart';
 import '../../data/state/app_controller.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -28,7 +29,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -175,11 +175,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             ),
                           ),
                           const SizedBox(width: 12),
-                          const Expanded(
+                          Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
+                                const Text(
                                   'MANDIRI TRANSPORT',
                                   style: TextStyle(
                                     color: Colors.white,
@@ -189,8 +189,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   ),
                                 ),
                                 Text(
-                                  'Sistem Operasional, Dispatch & Kas Armada Medan',
-                                  style: TextStyle(
+                                  appState.strings.loginHeaderSubtitle,
+                                  style: const TextStyle(
                                     color: Colors.white70,
                                     fontSize: 13,
                                     fontWeight: FontWeight.w500,
@@ -199,6 +199,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               ],
                             ),
                           ),
+                          const LanguageToggleButton(color: Colors.white),
+                          const SizedBox(width: 4),
+                          const ThemeToggleButton(color: Colors.white),
                         ],
                       ),
                       const SizedBox(height: 14),
@@ -209,12 +212,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           _HeaderPill(
                             icon: Icons.offline_bolt_rounded,
                             text: appState.effectiveOnline
-                                ? 'Siap Sinkron (${appState.baseUrl})'
-                                : 'Mode Offline Lokal Aktif',
+                                ? appState.strings.loginReadyToSync(appState.baseUrl)
+                                : appState.strings.loginOfflineModeActive,
                           ),
-                          const _HeaderPill(
+                          _HeaderPill(
                             icon: Icons.shield_outlined,
-                            text: 'Murni Manajemen Operasional & Kas',
+                            text: appState.strings.loginScopeNotice,
                           ),
                         ],
                       ),
@@ -225,13 +228,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'Pilih Akun Operasional (1-Tap Masuk)',
+                        appState.strings.loginSelectAccount,
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimary,
+                          color: AppColors.textPrimaryColor(context),
                         ),
                       ),
                     ),
@@ -269,18 +272,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   children: [
                                     Text(
                                       acc.title,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 15.5,
                                         fontWeight: FontWeight.w800,
-                                        color: AppColors.textPrimary,
+                                        color: AppColors.textPrimaryColor(context),
                                       ),
                                     ),
                                     const SizedBox(height: 3),
                                     Text(
                                       acc.subtitle,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 12.5,
-                                        color: AppColors.textSecondary,
+                                        color: AppColors.textSecondaryColor(context),
                                       ),
                                     ),
                                   ],
@@ -316,10 +319,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 color: AppColors.navy,
                               ),
                               const SizedBox(width: 10),
-                              const Expanded(
+                              Expanded(
                                 child: Text(
-                                  'Masuk dengan Token Supabase JWT / Username',
-                                  style: TextStyle(
+                                  appState.strings.loginJwtToggle,
+                                  style: const TextStyle(
                                     fontWeight: FontWeight.w700,
                                     fontSize: 14,
                                   ),

@@ -1,70 +1,33 @@
 import 'package:flutter/material.dart';
 
+export '../localization/app_strings.dart';
+export 'language_selector_sheet.dart';
+export 'theme_selector_sheet.dart';
+
 import '../../data/models/models.dart';
+import '../localization/app_strings.dart';
 import '../theme/app_theme.dart';
 import '../utils/deep_links.dart';
 import '../utils/formatters.dart';
 
 class OperationalLabels {
-  static String tripStatus(String status) => switch (status) {
-    'UNASSIGNED' => 'Belum Ditugaskan',
-    'ASSIGNED' => 'Ditugaskan',
-    'ACCEPTED' => 'Tugas Diterima',
-    'ON_THE_WAY' => 'Menuju Lokasi Jemput',
-    'ARRIVED' => 'Tiba di Lokasi',
-    'PASSENGER_ONBOARD' => 'Penumpang di Mobil',
-    'COMPLETED' => 'Selesai',
-    'CANCELLED' => 'Dibatalkan',
-    'NO_SHOW' => 'Penumpang Tidak Hadir',
-    _ => status,
-  };
+  static String tripStatus(String status, [AppLanguage lang = AppLanguage.id]) =>
+      AppStrings.of(lang).tripStatus(status);
 
-  static String tripType(String type) => switch (type) {
-    'AIRPORT_PICKUP' => 'Jemput Bandara (KNO)',
-    'AIRPORT_DROPOFF' => 'Antar Bandara (KNO)',
-    'LOCAL' => 'Dalam Kota Medan',
-    'INTERCITY' => 'Antar Kota (Sumut)',
-    'HOURLY_CHARTER' => 'Charter Per Jam',
-    'FULL_DAY_CHARTER' => 'Charter Harian',
-    'ROUND_TRIP' => 'Pulang-Pergi (PP)',
-    'MULTI_STOP_CHARTER' => 'Charter Multi-Titik',
-    _ => type,
-  };
+  static String tripType(String type, [AppLanguage lang = AppLanguage.id]) =>
+      AppStrings.of(lang).tripType(type);
 
-  static String paymentStatus(String status) => switch (status) {
-    'PAID' => 'Lunas',
-    'PARTIALLY_PAID' => 'DP / Sebagian',
-    'UNPAID' => 'Belum Bayar',
-    'OVERPAID' => 'Lebih Bayar',
-    'REFUNDED' => 'Refund',
-    _ => status,
-  };
+  static String paymentStatus(String status, [AppLanguage lang = AppLanguage.id]) =>
+      AppStrings.of(lang).paymentStatus(status);
 
-  static String cashCustody(String status) => switch (status) {
-    'HELD_BY_DRIVER' => 'Tunai di Supir',
-    'PARTIALLY_HANDED_OVER' => 'Disetor Sebagian',
-    'HANDED_OVER_CONFIRMED' => 'Setoran Diterima',
-    'DISPUTED' => 'Selisih / Ditinjau',
-    'NO_DRIVER_CASH_DUE' => 'Tidak Ada Kas Supir',
-    _ => status,
-  };
+  static String cashCustody(String status, [AppLanguage lang = AppLanguage.id]) =>
+      AppStrings.of(lang).cashCustody(status);
 
-  static String driverAvailability(String status) => switch (status) {
-    'AVAILABLE' => 'Siap Jalan',
-    'ON_LEAVE' => 'Izin / Cuti',
-    'UNAVAILABLE' => 'Tidak Aktif',
-    'TEMPORARILY_UNAVAILABLE' => 'Istirahat Sementara',
-    _ => status,
-  };
+  static String driverAvailability(String status, [AppLanguage lang = AppLanguage.id]) =>
+      AppStrings.of(lang).driverAvailability(status);
 
-  static String lostFoundStatus(String status) => switch (status) {
-    'FOUND' => 'Baru Ditemukan',
-    'CONTACTING_CUSTOMER' => 'Menghubungi Tamu',
-    'RETURNED' => 'Sudah Dikembalikan',
-    'STORED' => 'Disimpan di Garasi',
-    'UNRESOLVED' => 'Belum Selesai',
-    _ => status,
-  };
+  static String lostFoundStatus(String status, [AppLanguage lang = AppLanguage.id]) =>
+      AppStrings.of(lang).lostFoundStatus(status);
 }
 
 class StatusBadge extends StatelessWidget {
@@ -81,7 +44,7 @@ class StatusBadge extends StatelessWidget {
     this.icon,
   });
 
-  factory StatusBadge.forTripStatus(String status) {
+  factory StatusBadge.forTripStatus(String status, [AppLanguage lang = AppLanguage.id]) {
     final (fg, bg) = switch (status) {
       'UNASSIGNED' => (AppColors.crimson, AppColors.crimsonSoft),
       'ASSIGNED' => (AppColors.amber, AppColors.amberSoft),
@@ -93,13 +56,13 @@ class StatusBadge extends StatelessWidget {
       _ => (AppColors.textSecondary, const Color(0xFFE2E8F0)),
     };
     return StatusBadge(
-      label: OperationalLabels.tripStatus(status),
+      label: OperationalLabels.tripStatus(status, lang),
       fg: fg,
       bg: bg,
     );
   }
 
-  factory StatusBadge.forCustody(String status) {
+  factory StatusBadge.forCustody(String status, [AppLanguage lang = AppLanguage.id]) {
     final (fg, bg) = switch (status) {
       'HELD_BY_DRIVER' ||
       'PARTIALLY_HANDED_OVER' => (AppColors.amber, AppColors.amberSoft),
@@ -108,7 +71,7 @@ class StatusBadge extends StatelessWidget {
       _ => (AppColors.textSecondary, const Color(0xFFE2E8F0)),
     };
     return StatusBadge(
-      label: OperationalLabels.cashCustody(status),
+      label: OperationalLabels.cashCustody(status, lang),
       fg: fg,
       bg: bg,
     );
@@ -116,18 +79,32 @@ class StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final resolvedFg = isDark
+        ? (fg == AppColors.navy
+            ? AppColors.darkAccent
+            : (fg == AppColors.textSecondary
+                ? AppColors.darkTextSecondary
+                : fg))
+        : fg;
+    final resolvedBg = isDark
+        ? (bg == const Color(0xFFE2E8F0)
+            ? AppColors.darkCardBorder
+            : resolvedFg.withValues(alpha: 0.18))
+        : bg;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: bg,
+        color: resolvedBg,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: fg.withValues(alpha: 0.25)),
+        border: Border.all(color: resolvedFg.withValues(alpha: 0.25)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 14, color: fg),
+            Icon(icon, size: 14, color: resolvedFg),
             const SizedBox(width: 4),
           ],
           Flexible(
@@ -135,7 +112,7 @@ class StatusBadge extends StatelessWidget {
               label,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: fg,
+                color: resolvedFg,
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
               ),
@@ -204,7 +181,7 @@ class RupiahQuickChips extends StatelessWidget {
       runSpacing: 8,
       children: presets.map((opt) {
         return ActionChip(
-          backgroundColor: AppColors.emeraldSoft,
+          backgroundColor: AppColors.softEmerald(context),
           side: BorderSide(color: AppColors.emerald.withValues(alpha: 0.35)),
           label: Text(
             opt.label,
@@ -236,7 +213,6 @@ Future<void> showWhatsappTemplatePickerSheet({
   await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Colors.white,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
@@ -385,7 +361,7 @@ class LivePushBanner extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.infoSoft,
+        color: AppColors.softInfo(context),
         border: Border(
           bottom: BorderSide(color: AppColors.infoBlue.withValues(alpha: 0.35)),
         ),
@@ -406,10 +382,10 @@ class LivePushBanner extends StatelessWidget {
                   fcmState.liveBannerTitle ?? 'Notifikasi Baru',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 13,
-                    color: AppColors.navy,
+                    color: AppColors.textPrimaryColor(context),
                   ),
                 ),
                 if (fcmState.liveBannerBody != null &&
@@ -418,9 +394,9 @@ class LivePushBanner extends StatelessWidget {
                     fcmState.liveBannerBody!,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: AppColors.textSecondary,
+                      color: AppColors.textSecondaryColor(context),
                     ),
                   ),
               ],

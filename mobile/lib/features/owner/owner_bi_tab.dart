@@ -602,6 +602,190 @@ class _OwnerBiTabState extends ConsumerState<OwnerBiTab> {
           ),
         ),
 
+        // Pengaturan Tema Tampilan (Pilihan Manual)
+        const SizedBox(height: 14),
+        const Text(
+          'Pengaturan Tema Tampilan (Pilihan Manual)',
+          style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 8),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 20,
+                      backgroundColor: Theme.of(context).brightness == Brightness.dark
+                          ? AppColors.darkAccent.withValues(alpha: 0.18)
+                          : AppColors.navy.withValues(alpha: 0.1),
+                      child: Icon(
+                        state.appThemeMode.icon,
+                        size: 20,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? AppColors.darkAccent
+                            : AppColors.navy,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Tema Aktif: ${state.appThemeMode.label}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14.5,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            state.appThemeMode.description,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondaryColor(context),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Aplikasi tidak akan mengubah tema secara otomatis tanpa instruksi Anda. Anda dapat menentukan tema yang diinginkan kapan saja.',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: AppColors.textSecondaryColor(context),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: () => showAppThemeSelectorSheet(context),
+                      icon: const Icon(Icons.palette_outlined, size: 18),
+                      label: const Text('Ubah Pilihan Tema...'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => controller.toggleThemeMode(),
+                      icon: Icon(
+                        Theme.of(context).brightness == Brightness.dark
+                            ? Icons.wb_sunny_rounded
+                            : Icons.nightlight_round,
+                        size: 18,
+                      ),
+                      label: Text(
+                        Theme.of(context).brightness == Brightness.dark
+                            ? 'Beralih ke Terang'
+                            : 'Beralih ke Gelap',
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+
+        // Pengaturan Bahasa (Bilingual: ID / EN)
+        const SizedBox(height: 14),
+        Text(
+          state.strings.languageSettingsCardTitle,
+          style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 8),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? AppColors.darkAccent.withValues(alpha: 0.18)
+                            : AppColors.navy.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        state.appLanguage.flag,
+                        style: const TextStyle(fontSize: 22),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${state.strings.languageActiveLabel}: ${state.appLanguage.label}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14.5,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            state.appLanguage.subtitle,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondaryColor(context),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  state.strings.languageSelectorSubtitle,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: AppColors.textSecondaryColor(context),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: () => showAppLanguageSelectorSheet(context),
+                      icon: const Icon(Icons.translate_rounded, size: 18),
+                      label: Text(state.strings.changeLanguageButton),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => controller.toggleLanguage(),
+                      icon: Text(
+                        state.appLanguage == AppLanguage.en ? '🇮🇩' : '🇬🇧',
+                        style: const TextStyle(fontSize: 16),
+                      ),
+                      label: Text(
+                        state.appLanguage == AppLanguage.en
+                            ? 'Ganti ke Bahasa Indonesia'
+                            : 'Switch to English',
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+
         // Configurable Pickup Reminder Lead Time Settings
         if (pickupSetting != null) ...[
           const SizedBox(height: 14),

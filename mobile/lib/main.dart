@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/notifications/fcm_push_service.dart';
@@ -27,11 +28,29 @@ class MandiriTransportApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(appControllerProvider.select((s) => s.session));
+    final themeMode = ref.watch(
+      appControllerProvider.select((s) => s.appThemeMode),
+    );
+    final language = ref.watch(
+      appControllerProvider.select((s) => s.appLanguage),
+    );
 
     return MaterialApp(
       title: 'Mandiri Transport Medan',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: themeMode.toFlutterThemeMode,
+      locale: language.locale,
+      supportedLocales: const [
+        Locale('id'),
+        Locale('en'),
+      ],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       home: switch (session?.role) {
         'OWNER' => const OwnerShell(),
         'DRIVER' => const DriverShell(),

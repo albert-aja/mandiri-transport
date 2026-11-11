@@ -85,8 +85,8 @@ class _DriverShellState extends ConsumerState<DriverShell> {
             Text(state.session?.fullName ?? 'Supir Mandiri'),
             Text(
               driverProfile != null
-                  ? '${driverProfile.driverCode} • ${OperationalLabels.driverAvailability(driverProfile.availabilityStatus)}'
-                  : 'Mode Operasional Supir',
+                  ? '${driverProfile.driverCode} • ${OperationalLabels.driverAvailability(driverProfile.availabilityStatus, state.appLanguage)}'
+                  : state.strings.driverOperationalMode,
               style: const TextStyle(
                 fontSize: 12,
                 color: Colors.white70,
@@ -96,11 +96,13 @@ class _DriverShellState extends ConsumerState<DriverShell> {
           ],
         ),
         actions: [
+          const LanguageToggleButton(color: Colors.white),
+          const ThemeToggleButton(color: Colors.white),
           TextButton.icon(
             style: TextButton.styleFrom(foregroundColor: Colors.white),
             onPressed: controller.logout,
             icon: const Icon(Icons.switch_account_rounded, size: 18),
-            label: const Text('Ganti Akun'),
+            label: Text(state.strings.switchAccount),
           ),
         ],
       ),
@@ -116,8 +118,8 @@ class _DriverShellState extends ConsumerState<DriverShell> {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
               color: state.effectiveOnline
-                  ? AppColors.emeraldSoft
-                  : AppColors.amberSoft,
+                  ? AppColors.softEmerald(context)
+                  : AppColors.softAmber(context),
               border: Border(
                 bottom: BorderSide(
                   color: state.effectiveOnline
@@ -268,14 +270,14 @@ class _DriverShellState extends ConsumerState<DriverShell> {
                     StatusBadge.forTripStatus(heroTrip.status),
                     StatusBadge(
                       label: OperationalLabels.tripType(heroTrip.tripType),
-                      fg: AppColors.navy,
-                      bg: AppColors.slateBg,
+                      fg: AppColors.isDark(context) ? AppColors.darkAccent : AppColors.navy,
+                      bg: AppColors.scaffoldBg(context),
                     ),
                     if (heroTrip.flightNumber != null)
                       StatusBadge(
                         label: 'Penerbangan ${heroTrip.flightNumber}',
                         fg: AppColors.infoBlue,
-                        bg: AppColors.infoSoft,
+                        bg: AppColors.softInfo(context),
                         icon: Icons.flight_land_rounded,
                       ),
                   ],

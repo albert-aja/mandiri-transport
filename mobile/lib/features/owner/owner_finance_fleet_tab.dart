@@ -24,7 +24,6 @@ class OwnerFinanceFleetTab extends ConsumerWidget {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -146,7 +145,6 @@ class OwnerFinanceFleetTab extends ConsumerWidget {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -259,7 +257,6 @@ class OwnerFinanceFleetTab extends ConsumerWidget {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -435,7 +432,6 @@ class OwnerFinanceFleetTab extends ConsumerWidget {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -798,10 +794,10 @@ class OwnerFinanceFleetTab extends ConsumerWidget {
                                 : 'v${formula.versionNumber} HISTORIS',
                             fg: formula.isActive
                                 ? AppColors.emerald
-                                : AppColors.textSecondary,
+                                : AppColors.textSecondaryColor(context),
                             bg: formula.isActive
-                                ? AppColors.emeraldSoft
-                                : AppColors.slateBg,
+                                ? AppColors.softEmerald(context)
+                                : AppColors.scaffoldBg(context),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
@@ -998,8 +994,8 @@ class OwnerFinanceFleetTab extends ConsumerWidget {
                           children: veh.documents.map((d) {
                             return StatusBadge(
                               label: '${d.docType}: ${d.expiryDate}',
-                              fg: AppColors.navy,
-                              bg: AppColors.slateBg,
+                              fg: AppColors.isDark(context) ? AppColors.darkAccent : AppColors.navy,
+                              bg: AppColors.scaffoldBg(context),
                             );
                           }).toList(),
                         ),

@@ -44,8 +44,10 @@ class OwnerShell extends ConsumerWidget {
           ],
         ),
         actions: [
+          const LanguageToggleButton(color: Colors.white),
+          const ThemeToggleButton(color: Colors.white),
           IconButton(
-            tooltip: 'Sinkronisasi Sekarang',
+            tooltip: state.strings.syncNow,
             onPressed: () async {
               final msg = await controller.syncNow();
               if (context.mounted) {
@@ -60,7 +62,7 @@ class OwnerShell extends ConsumerWidget {
             style: TextButton.styleFrom(foregroundColor: Colors.white),
             onPressed: controller.logout,
             icon: const Icon(Icons.switch_account_rounded, size: 18),
-            label: const Text('Ganti Akun'),
+            label: Text(state.strings.switchAccount),
           ),
         ],
       ),
@@ -82,37 +84,37 @@ class OwnerShell extends ConsumerWidget {
               foregroundColor: Colors.white,
               onPressed: () => showQuickBookingSheet(context),
               icon: const Icon(Icons.flash_on_rounded),
-              label: const Text('+ Booking Cepat'),
+              label: Text(state.strings.quickBooking),
             )
           : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: state.ownerTabIndex,
         onDestinationSelected: (idx) => controller.setOwnerTab(idx),
-        destinations: const [
+        destinations: [
           NavigationDestination(
-            icon: Icon(Icons.dashboard_outlined),
-            selectedIcon: Icon(Icons.dashboard_rounded),
-            label: 'Beranda',
+            icon: const Icon(Icons.dashboard_outlined),
+            selectedIcon: const Icon(Icons.dashboard_rounded),
+            label: state.strings.tabDashboard,
           ),
           NavigationDestination(
-            icon: Icon(Icons.calendar_month_outlined),
-            selectedIcon: Icon(Icons.calendar_month_rounded),
-            label: 'Jadwal',
+            icon: const Icon(Icons.calendar_month_outlined),
+            selectedIcon: const Icon(Icons.calendar_month_rounded),
+            label: state.strings.tabDispatch,
           ),
           NavigationDestination(
-            icon: Icon(Icons.people_outline_rounded),
-            selectedIcon: Icon(Icons.people_alt_rounded),
-            label: 'Pelanggan',
+            icon: const Icon(Icons.people_outline_rounded),
+            selectedIcon: const Icon(Icons.people_alt_rounded),
+            label: state.strings.tabCustomers,
           ),
           NavigationDestination(
-            icon: Icon(Icons.account_balance_wallet_outlined),
-            selectedIcon: Icon(Icons.account_balance_wallet_rounded),
-            label: 'Keuangan',
+            icon: const Icon(Icons.account_balance_wallet_outlined),
+            selectedIcon: const Icon(Icons.account_balance_wallet_rounded),
+            label: state.strings.tabFinance,
           ),
           NavigationDestination(
-            icon: Icon(Icons.analytics_outlined),
-            selectedIcon: Icon(Icons.analytics_rounded),
-            label: 'Analitik BI',
+            icon: const Icon(Icons.analytics_outlined),
+            selectedIcon: const Icon(Icons.analytics_rounded),
+            label: state.strings.tabBi,
           ),
         ],
       ),

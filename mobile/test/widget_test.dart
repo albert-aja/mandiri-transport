@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:mandiri_transport_mobile/core/notifications/fcm_push_service.dart';
+import 'package:mandiri_transport_mobile/core/widgets/shared_widgets.dart';
 import 'package:mandiri_transport_mobile/data/local/offline_store.dart';
 import 'package:mandiri_transport_mobile/data/models/models.dart';
 import 'package:mandiri_transport_mobile/data/state/app_controller.dart';
@@ -435,6 +436,208 @@ void main() {
       // Close modal sheet
       await tester.tap(find.byIcon(Icons.close_rounded));
       await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets(
+    'Dark Theme & User Theme Choice: Toggle in AppBar, Login screen, and full Modal Selector sheet',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      SharedPreferences.setMockInitialValues({});
+      final store = await OfflineStore.create();
+      final fakeFcm = FakeFcmPushClient();
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            offlineStoreProvider.overrideWithValue(store),
+            networkSyncEnabledProvider.overrideWithValue(false),
+            fcmPushClientProvider.overrideWithValue(fakeFcm),
+          ],
+          child: const MandiriTransportApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1. Initial state: Login screen has ThemeToggleButton and defaults to Light mode
+      expect(find.byType(ThemeToggleButton), findsOneWidget);
+      expect(store.loadThemeMode(), 'light');
+
+      // 2. Tap ThemeToggleButton on Login screen -> switches to Dark mode
+      await tester.tap(find.byType(ThemeToggleButton));
+      await tester.pumpAndSettle();
+
+      expect(store.loadThemeMode(), 'dark');
+      expect(find.textContaining('Tema diubah ke: Tema Gelap'), findsOneWidget);
+
+      // 3. Login as Pak Hendra (Owner)
+      await tester.tap(find.text('Pak Hendra — Pemilik/Dispatcher'));
+      await tester.pumpAndSettle();
+
+      // Owner AppBar has ThemeToggleButton
+      expect(find.byType(ThemeToggleButton), findsOneWidget);
+
+      // 4. Tap ThemeToggleButton in Owner AppBar -> toggles back to Light mode
+      await tester.tap(find.byType(ThemeToggleButton));
+      await tester.pumpAndSettle();
+
+      expect(store.loadThemeMode(), 'light');
+      expect(find.textContaining('Tema diubah ke: Tema Terang'), findsOneWidget);
+
+      // 5. Navigate to Owner BI / Settings tab (index 4)
+      await tester.tap(find.text('Analitik BI'));
+      await tester.pumpAndSettle();
+
+      // Scroll to Theme section button
+      await tester.scrollUntilVisible(
+        find.text('Ubah Pilihan Tema...'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Pengaturan Tema Tampilan (Pilihan Manual)'), findsOneWidget);
+
+      // Tap "Ubah Pilihan Tema..." button -> opens modal sheet
+      await tester.tap(find.text('Ubah Pilihan Tema...'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pilih Tema Tampilan'), findsOneWidget);
+      expect(
+        find.textContaining('Anda bebas menentukan tema yang diinginkan'),
+        findsOneWidget,
+      );
+      expect(find.text('Tema Terang'), findsOneWidget);
+      expect(find.text('Tema Gelap'), findsOneWidget);
+      expect(find.text('Ikuti Pengaturan HP'), findsOneWidget);
+
+      // Select "Tema Gelap" in modal sheet
+      await tester.tap(find.text('Tema Gelap'));
+      await tester.pumpAndSettle();
+
+      expect(store.loadThemeMode(), 'dark');
+      expect(find.text('Tema diatur ke: Tema Gelap'), findsOneWidget);
+
+      // 6. Switch to Driver (Bang Budi)
+      await tester.tap(find.text('Ganti Akun'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bang Budi — Supir'));
+      await tester.pumpAndSettle();
+
+      // Driver AppBar has ThemeToggleButton for night/dawn KNO operations
+      expect(find.byType(ThemeToggleButton), findsOneWidget);
+
+      // Tap toggle in driver shell
+      await tester.tap(find.byType(ThemeToggleButton));
+      await tester.pumpAndSettle();
+
+      expect(store.loadThemeMode(), 'light');
+      expect(find.textContaining('Tema diubah ke: Tema Terang'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Bilingual Localization (ID / EN): Language toggle on Login, Owner, Driver and modal sheet',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      SharedPreferences.setMockInitialValues({});
+      final store = await OfflineStore.create();
+      final fakeFcm = FakeFcmPushClient();
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            offlineStoreProvider.overrideWithValue(store),
+            networkSyncEnabledProvider.overrideWithValue(false),
+            fcmPushClientProvider.overrideWithValue(fakeFcm),
+          ],
+          child: const MandiriTransportApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1. Initial State: Defaults to Bahasa Indonesia ('id')
+      expect(find.byType(LanguageToggleButton), findsOneWidget);
+      expect(store.loadLanguage(), 'id');
+      expect(find.text('Pilih Akun Operasional (1-Tap Masuk)'), findsOneWidget);
+
+      // 2. Tap LanguageToggleButton on Login screen -> toggles to English ('en')
+      await tester.tap(find.byType(LanguageToggleButton));
+      await tester.pumpAndSettle();
+
+      expect(store.loadLanguage(), 'en');
+      expect(find.textContaining('Language changed to: English'), findsOneWidget);
+      expect(find.text('Select Operational Account (1-Tap Sign-in)'), findsOneWidget);
+
+      // 3. Login as Pak Hendra (Owner)
+      await tester.tap(find.text('Pak Hendra — Pemilik/Dispatcher'));
+      await tester.pumpAndSettle();
+
+      // Owner shell translated to English
+      expect(find.byType(LanguageToggleButton), findsOneWidget);
+      expect(find.text('Dashboard'), findsOneWidget);
+      expect(find.text('Dispatch'), findsOneWidget);
+      expect(find.text('Customers'), findsOneWidget);
+      expect(find.text('Finance'), findsOneWidget);
+      expect(find.text('BI Analytics'), findsOneWidget);
+      expect(find.text('+ Quick Booking'), findsOneWidget);
+      expect(find.text('Switch Account'), findsOneWidget);
+
+      // 4. Navigate to BI / Settings tab (index 4)
+      await tester.tap(find.text('BI Analytics'));
+      await tester.pumpAndSettle();
+
+      // Scroll to Language section
+      await tester.scrollUntilVisible(
+        find.text('Change Language...'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Language Settings (Bilingual: ID / EN)'), findsOneWidget);
+
+      // Tap "Change Language..." -> opens modal sheet
+      await tester.tap(find.text('Change Language...'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Select App Language'), findsOneWidget);
+      expect(find.text('Bahasa Indonesia'), findsOneWidget);
+      expect(find.text('English'), findsOneWidget);
+
+      // Select "Bahasa Indonesia"
+      await tester.tap(find.text('Bahasa Indonesia'));
+      await tester.pumpAndSettle();
+
+      expect(store.loadLanguage(), 'id');
+      expect(find.text('Bahasa diatur ke: Bahasa Indonesia'), findsOneWidget);
+
+      // UI returns to Bahasa Indonesia
+      expect(find.text('Beranda'), findsOneWidget);
+      expect(find.text('Jadwal'), findsOneWidget);
+      expect(find.text('Ganti Akun'), findsOneWidget);
+
+      // 5. Switch to Driver (Bang Budi)
+      await tester.tap(find.text('Ganti Akun'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bang Budi — Supir'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(LanguageToggleButton), findsOneWidget);
+
+      // Tap Language toggle in Driver shell
+      await tester.tap(find.byType(LanguageToggleButton));
+      await tester.pumpAndSettle();
+
+      expect(store.loadLanguage(), 'en');
+      expect(find.textContaining('Language changed to: English'), findsOneWidget);
+      expect(find.text('Switch Account'), findsOneWidget);
     },
   );
 }

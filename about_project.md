@@ -149,9 +149,67 @@
 - **Backend Tracking Aggregator (`TripService.java` & `GET /api/v1/trips/today-flights`):**
   - Aggregates today's active trips, queries the latest valid poll log from `flight_tracking_poll_logs`, parses normalized flight metadata, extracts arrival gate/terminal/baggage claim, calculates delay minutes, and delivers structured DTOs (`TodayFlightScheduleDto` & `FlightScheduleInfoDto`) to authorized clients.
 
+### 2.16 Manual User-Controlled Dark & Light Theme System (Zero Auto-Switch Philosophy)
+- **User-Decided Manual Theme Philosophy (`AppThemeMode` & `OfflineStore`):**
+  - Explicitly honors the operational requirement that **the user decides the theme**, eliminating unexpected, jarring automatic switches based on ambient light or phone OS toggles during active driving or dispatching.
+  - Defaults to **Tema Terang (Light)** out-of-the-box (`mt_theme_mode_v1` in `OfflineStore`), ensuring the app never changes theme behind the driver's back unless they explicitly tap to switch.
+  - Provides three discrete choices in `AppThemeMode`:
+    1. **`light` (Tema Terang):** High-contrast Material 3 light operational palette tuned for daylight visibility in Medan tropical conditions.
+    2. **`dark` (Tema Gelap):** Deep midnight navy-slate (`#0B1320` scaffold, `#131F33` cards) optically calibrated to minimize eye fatigue during night operations and early 04:00 WIB KNO airport drop-offs.
+    3. **`system` (Ikuti Pengaturan HP):** Opt-in automatic mode that synchronizes with the operating system only if the user deliberately chooses this option.
+- **Deep Material 3 Dark Palette & Dynamic Context Helpers (`app_theme.dart`):**
+  - Full `ThemeData.darkTheme` specification with custom `ColorScheme.dark`:
+    - `primary`: Sky-blue accent (`AppColors.darkAccent` `#38BDF8`) for crisp button and focus borders in low light.
+    - `surface`: Elevated navy-slate (`AppColors.darkCardBg` `#131F33`).
+    - `onSurface`: Crisp slate-50 (`AppColors.darkTextPrimary` `#F8FAFC`).
+    - `onSurfaceVariant`: High-contrast slate-400 (`AppColors.darkTextSecondary` `#94A3B8`).
+    - `outline`: Subtle divider border (`AppColors.darkCardBorder` `#23354E`).
+    - `inputDecorationTheme`: Recessed dark input background (`#0E1726`) with sky-blue active borders.
+    - `navigationBarTheme`, `bottomSheetTheme`, `dialogTheme`, `dividerTheme`, and `chipTheme` configured with native dark surfaces.
+  - Context-aware helpers in `AppColors`: `scaffoldBg(context)`, `cardBg(context)`, `cardBorderColor(context)`, `textPrimaryColor(context)`, `textSecondaryColor(context)`, `softEmerald(context)`, `softAmber(context)`, and `softInfo(context)`.
+  - Refactored all modal sheets across Driver Field Sheets, Quick Booking, Customer Management, Dispatch Simulator, Finance/Fleet, and FlightAware research sheets, removing hardcoded `Colors.white` so all sheets seamlessly inherit the active theme.
+  - Semantic `StatusBadge` dynamically calculates alpha tints (`resolvedFg.withValues(alpha: 0.18)`) and high-contrast text in dark mode so trip status, custody, and vehicle badges remain instantly distinguishable in the dark.
+- **Ubiquitous Thumb-Zone UI Controls (`ThemeToggleButton` & `ThemeSelectorSheet`):**
+  - **1-Tap Quick Toggle (`ThemeToggleButton`):** Mounted in the AppBar of `OwnerShell`, `DriverShell`, and `LoginScreen`. A single tap toggles between Light and Dark mode with an instant SnackBar confirmation (`Tema diubah ke: Tema Gelap`) and action `PILIHAN LAIN`. Long-pressing opens the full selector sheet.
+  - **Comprehensive Selector Sheet (`showAppThemeSelectorSheet`):** Interactive modal sheet explaining the manual-control philosophy, presenting all three choices with icons, descriptions, "AKTIF" badges, and instant selection.
+  - **Owner BI / Settings Integration (`owner_bi_tab.dart`):** Dedicated "Pengaturan Tema Tampilan (Pilihan Manual)" card under Owner settings with current mode indicator, "Ubah Pilihan Tema...", and direct 1-tap toggle button.
+- **Offline Persistence & Test Verification:**
+  - Preferences persist across app kills and restarts via `OfflineStore.saveThemeMode` / `loadThemeMode`.
+  - 100% verified across 15 unit and widget tests in `domain_and_offline_test.dart` and `widget_test.dart` validating default light mode, manual dark mode toggle, modal selection, and UI rendering across all screens.
+
+### 2.17 Bilingual Localization System (English & Bahasa Indonesia)
+- **Bilingual Strategy & Architecture (`AppLanguage` & `AppStrings`):**
+  - First-class bilingual operational architecture supporting **Bahasa Indonesia (`id`, default)** and **English (`en`)**. Designed for bilingual dispatchers, international corporate flight clients, and English-speaking drivers/owners.
+  - Core domain model `enum AppLanguage { id, en }` with localized metadata (`code`, `label`, `flutterLocale`).
+  - Comprehensive, strongly-typed translation dictionary `AppStrings` covering:
+    - **Navigation & Shell:** Bottom navigation tabs (Beranda/Home, Jadwal/Schedule, Pelanggan/Customers, Keuangan & Tarif/Finance & Rates, BI & Pengaturan/BI & Settings, Lap. Kas/Cash Report, Papan Nama/Signboard), AppBar headers, and role badges.
+    - **Operational Flight & Schedule:** Today's flight schedules, landing status, delay counters, 3-column comparative flight timing (Jadwal / Estimasi / Realisasi vs Sched / Est / Actual), terminal/gate/baggage claim labels.
+    - **Driver Field Actions:** Airport arrival pickup, passenger on-board, 1-tap pre-trip inspection, read-only customer notes, physical cash custody handover, lost-and-found items.
+    - **Finance & Money Management:** Cash custody balances, physical handover confirmation, trip expenses, fare breakdowns, and cost formula versions. (Strictly operational money management, no banking/payment gateway activities).
+    - **Theme & System Settings:** Theme mode titles/descriptions, language selector sheet, confirm buttons, cancel, close, retry, and feedback messages.
+- **Dynamic Operational & Status Badges (`OperationalLabels` & `StatusBadge`):**
+  - `OperationalLabels` provides centralized translation methods taking `AppLanguage`: `tripStatus(status, lang)`, `paymentStatus(status, lang)`, `custodyStatus(status, lang)`, `vehicleStatus(status, lang)`, `tripType(type, lang)`, and `expenseCategory(cat, lang)`.
+  - `StatusBadge` dynamically resolves localized labels based on the active app language, keeping operational badge color coding consistent while rendering high-contrast English or Indonesian text.
+- **Offline Persistence & Riverpod State Flow (`OfflineStore` & `AppController`):**
+  - Language selection saved to `SharedPreferences` via key `mt_language_v1` through `OfflineStore.saveLanguage` / `loadLanguage`.
+  - `AppState` exposes `appLanguage`, `strings` (current `AppStrings` instance), and `flutterLocale`.
+  - `AppController.setLanguage(AppLanguage)` and `AppController.toggleLanguage()` allow instant runtime swapping without app reload or network roundtrip.
+  - `MaterialApp` configured in `main.dart` with `locale: language.locale`, `supportedLocales: [Locale('id', 'ID'), Locale('en', 'US')]`, and full Flutter localization delegates (`GlobalMaterialLocalizations`, `GlobalWidgetsLocalizations`, `GlobalCupertinoLocalizations`).
+- **Intuitive UI Controls & Quick Switching:**
+  - **1-Tap Quick Switcher (`LanguageToggleButton`):** Present in AppBars across `OwnerShell`, `DriverShell`, and `LoginScreen`. Displays active language code badge (`ID` or `EN`), toggling language with one tap and providing immediate snackbar feedback in the target language (`Language changed to: English` / `Bahasa diatur ke: Bahasa Indonesia`). Long press opens the full modal sheet.
+  - **Comprehensive Selector Sheet (`showAppLanguageSelectorSheet`):** Modal bottom sheet presenting both language options with descriptions, native badges, active status checkmark, and instant tap-to-select.
+  - **Owner BI / Settings Integration (`owner_bi_tab.dart`):** Dedicated "Pengaturan Bahasa (Bilingual: ID / EN)" card providing current language state, quick switcher, and modal trigger.
+- **Rigorous Verification & Test Coverage:**
+  - Unit tests in `mobile/test/domain_and_offline_test.dart` verify dictionary completeness, default Indonesian language, preference persistence, and `OperationalLabels` mapping.
+  - Widget tests in `mobile/test/widget_test.dart` verify language toggle on Login screen, Owner shell, Driver shell, modal sheet switching, and dynamic bottom navigation label updates.
+
 ---
 
 ## 3. Project Todo List & Next-Horizon Recommendations
+
+- [ ] **[Localization UX] Bilingual WhatsApp Customer Message Templates (ID / EN):** Add a 1-tap language toggle switch inside the WhatsApp customer message picker to generate either Bahasa Indonesia ("Halo Bapak/Ibu...") or English ("Hello Mr/Ms...") dispatch messages for international flight arrivals.
+- [ ] **[Localization UX] Regional Currency & Date Formatting (IDR vs International Notation):** Format monetary figures and timestamps using user's selected locale while strictly keeping Rupiah bookkeeping (`Rp 150.000` vs `IDR 150,000`).
+- [ ] **[Accessibility] Spoken Audio Arrival Announcement for Driver Pickups (ID / EN TTS):** Optional voice chime announcing passenger pickup and flight arrival details when the driver is approaching KNO arrivals, respecting the selected language.
 
 - [ ] **[Flight Integration] Licensed Commercial Flight Data Provider Adapter (`AeroApiProviderAdapter` / `AviationstackProviderAdapter`):** Implement a production-licensed `FlightTrackingProvider` adapter backed by an official commercial API agreement for automated KNO airport pickup delay alerts once the research phase concludes.
 - [ ] **[Flight UX] Dispatcher KNO Arrival Delay Banner & Buffer Suggestion:** Surface validated flight arrival delay deltas on the Owner Dispatch tab as an optional recommendation to adjust driver pickup schedules (never mutating confirmed trip times automatically without dispatcher approval).
@@ -160,7 +218,9 @@
 - [ ] **[Storage & Media] Client-Side Receipt Photo Compression & Supabase Storage Direct Upload:** Compress camera photos of toll/fuel/service receipts on the device (`<= 300 KB` JPEG/WebP) before uploading to Supabase Storage to save mobile data and free-tier storage quota.
 - [ ] **[UI/UX] Shareable Corporate Trip Summary Sheet (PDF / Image):** Generate a clean, printable/WhatsApp-shareable trip & invoice statement for corporate clients (e.g., PT Sawit Makmur monthly billing recap) — strictly informational bookkeeping, no payment gateway links.
 - [ ] **[UI/UX] Visual Daily Schedule Timeline (Gantt Strip) on Dispatch Tab:** Add a compact horizontal hour-by-hour bar (`05:00–24:00 WIB`) visualizing driver and vehicle buffered blocks side-by-side above the list view.
-- [ ] **[UI/UX] Night / Early-Morning High-Comfort Dark Theme:** Add an optional dark theme toggle for drivers operating 04:00 WIB KNO airport drop-offs and late-night arrivals.
+- [ ] **[UI/UX] Quick Contrast Booster / High-Legibility Mode for Harsh Sunlight:** Add an optional one-tap contrast multiplier for drivers viewing trip details under blinding North Sumatra tropical midday sun.
+- [ ] **[UI/UX] AMOLED Pure-Black (OLED Battery Saver) Sub-Theme Option:** Add an ultra-low-power pure black (`#000000`) theme variant for drivers using AMOLED devices during extended overnight KNO airport waiting periods to maximize battery life without vehicle idling.
+- [ ] **[UI/UX] Custom Font Scaling (Large & Extra-Large Typography) for Senior Drivers:** Add an in-app font size toggle so veteran drivers can comfortably read customer notes and pickup addresses without wearing reading glasses while parked.
 - [ ] **[Operations] CSV / Excel Bookkeeping Export:** Add 1-tap CSV export on the BI Explorer & Finance tabs so the owner can archive monthly trip, expense, and cash-handover ledgers offline.
 - [ ] **[Security UX] Optional Local PIN Lock for Owner Financial & BI Tabs:** Allow the owner to set a quick 4-digit local PIN when handing an office tablet to an assistant dispatcher so booking/dispatch stays open while profitability margins stay private.
 - [ ] **[Notifications UX] Quiet Hours / Shift-Aware PushFilter for Drivers on Leave:** Suppress non-emergency operational push notifications automatically for drivers marked `ON_LEAVE` or during configurable rest hours while preserving emergency SOS alerts.

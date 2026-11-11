@@ -21,6 +21,7 @@ class TodayFlightsHighlightSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(appControllerProvider);
+    final strings = state.strings;
     final session = state.session;
 
     // Filter relevant today's trips with flight numbers in local WIB timezone
@@ -51,7 +52,7 @@ class TodayFlightsHighlightSection extends ConsumerWidget {
             Container(
               padding: const EdgeInsets.all(7),
               decoration: BoxDecoration(
-                color: AppColors.infoSoft,
+                color: AppColors.softInfo(context),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: const Icon(
@@ -67,19 +68,19 @@ class TodayFlightsHighlightSection extends ConsumerWidget {
                 children: [
                   Text(
                     isOwnerView
-                        ? 'Jadwal Penerbangan Hari Ini (${todayFlights.length})'
-                        : 'Penerbangan Tugas Saya Hari Ini (${todayFlights.length})',
-                    style: const TextStyle(
+                        ? strings.todayFlightsOwner(todayFlights.length)
+                        : strings.todayFlightsDriver(todayFlights.length),
+                    style: TextStyle(
                       fontSize: 16.5,
                       fontWeight: FontWeight.w900,
-                      color: AppColors.textPrimary,
+                      color: AppColors.textPrimaryColor(context),
                     ),
                   ),
-                  const Text(
-                    'Waktu Lokal Medan (WIB) • Pantau perubahan jadwal & pendaratan',
+                  Text(
+                    strings.flightTimeSubtitle,
                     style: TextStyle(
                       fontSize: 12,
-                      color: AppColors.textSecondary,
+                      color: AppColors.textSecondaryColor(context),
                     ),
                   ),
                 ],
@@ -127,6 +128,7 @@ class _TodayFlightCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(appControllerProvider.select((s) => s.strings));
     final flightNo = trip.flightNumber ?? '-';
     final info = trip.flightInfo;
     final airline = info?.airlineNameResolved ?? FlightHelper.resolveAirlineName(flightNo);
@@ -158,7 +160,7 @@ class _TodayFlightCard extends ConsumerWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.cardBg(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isDelayed
@@ -167,7 +169,7 @@ class _TodayFlightCard extends ConsumerWidget {
                   ? AppColors.crimson.withValues(alpha: 0.6)
                   : (isApproaching
                       ? AppColors.infoBlue.withValues(alpha: 0.6)
-                      : AppColors.cardBorder)),
+                      : AppColors.cardBorderColor(context))),
           width: isDelayed || isApproaching || isCancelled ? 1.8 : 1,
         ),
         boxShadow: [
@@ -327,7 +329,7 @@ class _TodayFlightCard extends ConsumerWidget {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: AppColors.slateBg,
+                    color: AppColors.scaffoldBg(context),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
@@ -337,12 +339,12 @@ class _TodayFlightCard extends ConsumerWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'JADWAL RESMI',
+                            Text(
+                              strings.scheduledArrival,
                               style: TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w800,
-                                color: AppColors.textSecondary,
+                                color: AppColors.textSecondaryColor(context),
                               ),
                             ),
                             const SizedBox(height: 2),
@@ -355,8 +357,8 @@ class _TodayFlightCard extends ConsumerWidget {
                                     ? TextDecoration.lineThrough
                                     : TextDecoration.none,
                                 color: isDelayed
-                                    ? AppColors.textSecondary
-                                    : AppColors.textPrimary,
+                                    ? AppColors.textSecondaryColor(context)
+                                    : AppColors.textPrimaryColor(context),
                               ),
                             ),
                           ],
@@ -367,12 +369,12 @@ class _TodayFlightCard extends ConsumerWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'ESTIMASI KINI',
+                            Text(
+                              strings.estimatedArrival,
                               style: TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w800,
-                                color: AppColors.textSecondary,
+                                color: AppColors.textSecondaryColor(context),
                               ),
                             ),
                             const SizedBox(height: 2),
@@ -385,7 +387,7 @@ class _TodayFlightCard extends ConsumerWidget {
                                 fontWeight: FontWeight.w900,
                                 color: isDelayed
                                     ? AppColors.amber
-                                    : AppColors.textPrimary,
+                                    : AppColors.textPrimaryColor(context),
                               ),
                             ),
                           ],
@@ -396,12 +398,12 @@ class _TodayFlightCard extends ConsumerWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'AKTUAL TIBA',
+                            Text(
+                              strings.actualArrival,
                               style: TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w800,
-                                color: AppColors.textSecondary,
+                                color: AppColors.textSecondaryColor(context),
                               ),
                             ),
                             const SizedBox(height: 2),
@@ -554,7 +556,7 @@ class _TodayFlightCard extends ConsumerWidget {
                         ),
                         onPressed: () => showFlightBookingDetailSheet(context, trip),
                         icon: const Icon(Icons.info_outline_rounded, size: 17),
-                        label: const Text('Detail & Papan'),
+                        label: Text(strings.detailAndSignboard),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -598,7 +600,6 @@ Future<void> showFlightBookingDetailSheet(BuildContext context, Trip trip) async
   await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Colors.white,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
     ),
@@ -616,6 +617,7 @@ class _FlightBookingDetailView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(appControllerProvider.select((s) => s.strings));
     final flightNo = trip.flightNumber ?? '-';
     final info = trip.flightInfo;
     final airline = info?.airlineNameResolved ?? FlightHelper.resolveAirlineName(flightNo);

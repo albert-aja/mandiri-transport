@@ -28,7 +28,6 @@ class _OwnerCustomersTabState extends ConsumerState<OwnerCustomersTab> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -121,7 +120,6 @@ class _OwnerCustomersTabState extends ConsumerState<OwnerCustomersTab> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -231,7 +229,6 @@ class _OwnerCustomersTabState extends ConsumerState<OwnerCustomersTab> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -408,8 +405,8 @@ class _OwnerCustomersTabState extends ConsumerState<OwnerCustomersTab> {
                           if (cust.preferredVehicleType != null)
                             StatusBadge(
                               label: 'Unit ${cust.preferredVehicleType}',
-                              fg: AppColors.navy,
-                              bg: AppColors.slateBg,
+                              fg: AppColors.isDark(context) ? AppColors.darkAccent : AppColors.navy,
+                              bg: AppColors.scaffoldBg(context),
                             ),
                         ],
                       ),
@@ -471,7 +468,7 @@ class _OwnerCustomersTabState extends ConsumerState<OwnerCustomersTab> {
                         Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: AppColors.slateBg,
+                            color: AppColors.scaffoldBg(context),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Column(

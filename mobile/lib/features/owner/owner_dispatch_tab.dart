@@ -27,7 +27,6 @@ class _OwnerDispatchTabState extends ConsumerState<OwnerDispatchTab> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -195,14 +194,14 @@ class _OwnerDispatchTabState extends ConsumerState<OwnerDispatchTab> {
                         StatusBadge.forTripStatus(trip.status),
                         StatusBadge(
                           label: OperationalLabels.tripType(trip.tripType),
-                          fg: AppColors.navy,
-                          bg: AppColors.slateBg,
+                          fg: AppColors.isDark(context) ? AppColors.darkAccent : AppColors.navy,
+                          bg: AppColors.scaffoldBg(context),
                         ),
                         if (trip.flightNumber != null)
                           StatusBadge(
                             label: 'Pesawat ${trip.flightNumber}',
                             fg: AppColors.infoBlue,
-                            bg: AppColors.infoSoft,
+                            bg: AppColors.softInfo(context),
                             icon: Icons.flight_land_rounded,
                           ),
                       ],

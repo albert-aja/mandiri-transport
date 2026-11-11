@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 
+import '../../core/localization/app_strings.dart';
 import '../../core/network/api_client.dart';
 import '../../core/notifications/fcm_push_service.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/deep_links.dart';
 import '../../core/utils/flight_helper.dart';
 import '../local/medan_seed_data.dart';
@@ -60,6 +63,8 @@ class AppState {
   final int ownerFinanceSubTab;
   final ({String tripId, String previousStatus})? undoSnapshot;
   final LiveFcmState fcmState;
+  final AppThemeMode appThemeMode;
+  final AppLanguage appLanguage;
 
   const AppState({
     required this.session,
@@ -88,7 +93,13 @@ class AppState {
     this.ownerFinanceSubTab = 0,
     this.undoSnapshot,
     this.fcmState = const LiveFcmState(),
+    this.appThemeMode = AppThemeMode.light,
+    this.appLanguage = AppLanguage.id,
   });
+
+  ThemeMode get flutterThemeMode => appThemeMode.toFlutterThemeMode;
+  AppStrings get strings => AppStrings.of(appLanguage);
+  Locale get flutterLocale => appLanguage.locale;
 
   bool get effectiveOnline => deviceOnline && !forceOfflineMode;
 
@@ -140,6 +151,8 @@ class AppState {
     ({String tripId, String previousStatus})? undoSnapshot,
     bool clearUndo = false,
     LiveFcmState? fcmState,
+    AppThemeMode? appThemeMode,
+    AppLanguage? appLanguage,
   }) {
     return AppState(
       session: clearSession ? null : (session ?? this.session),
@@ -168,6 +181,8 @@ class AppState {
       ownerFinanceSubTab: ownerFinanceSubTab ?? this.ownerFinanceSubTab,
       undoSnapshot: clearUndo ? null : (undoSnapshot ?? this.undoSnapshot),
       fcmState: fcmState ?? this.fcmState,
+      appThemeMode: appThemeMode ?? this.appThemeMode,
+      appLanguage: appLanguage ?? this.appLanguage,
     );
   }
 }
@@ -230,7 +245,37 @@ class AppController extends Notifier<AppState> {
       gpsQueue: store.loadGpsQueue(),
       stagedConflicts: store.loadStagedConflicts(),
       fcmState: LiveFcmState(deviceToken: store.loadFcmDeviceToken()),
+      appThemeMode: AppThemeMode.fromKey(store.loadThemeMode()),
+      appLanguage: AppLanguage.fromCode(store.loadLanguage()),
     );
+  }
+
+  // --- Theme Mode Control (User-Decided Manual Selection) ---
+
+  Future<void> setThemeMode(AppThemeMode mode) async {
+    await _store.saveThemeMode(mode.key);
+    state = state.copyWith(appThemeMode: mode);
+  }
+
+  Future<void> toggleThemeMode() async {
+    final next = state.appThemeMode == AppThemeMode.dark
+        ? AppThemeMode.light
+        : AppThemeMode.dark;
+    await setThemeMode(next);
+  }
+
+  // --- Bilingual Language Control (ID / EN) ---
+
+  Future<void> setLanguage(AppLanguage language) async {
+    await _store.saveLanguage(language.code);
+    state = state.copyWith(appLanguage: language);
+  }
+
+  Future<void> toggleLanguage() async {
+    final next = state.appLanguage == AppLanguage.en
+        ? AppLanguage.id
+        : AppLanguage.en;
+    await setLanguage(next);
   }
 
   void _initConnectivityListener() {

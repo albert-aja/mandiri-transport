@@ -1,9 +1,13 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:mandiri_transport_mobile/core/localization/app_strings.dart';
+import 'package:mandiri_transport_mobile/core/theme/app_theme.dart';
 import 'package:mandiri_transport_mobile/core/utils/deep_links.dart';
 import 'package:mandiri_transport_mobile/core/utils/flight_helper.dart';
 import 'package:mandiri_transport_mobile/core/utils/formatters.dart';
+import 'package:mandiri_transport_mobile/core/widgets/shared_widgets.dart';
 import 'package:mandiri_transport_mobile/data/local/offline_store.dart';
 import 'package:mandiri_transport_mobile/data/models/models.dart';
 
@@ -340,6 +344,97 @@ void main() {
       final reloadedTrip = store.loadTrips().firstWhere((t) => t.id == 'trp-201');
       expect(reloadedTrip.flightInfo?.flightStatus, 'LANDED');
       expect(reloadedTrip.flightInfo?.actualArrivalTime, '2026-11-10T21:12:00+07:00');
+    });
+
+    test('Theme Mode: user decision defaults to light, persists across restarts, and configures dark theme', () async {
+      SharedPreferences.setMockInitialValues({});
+      final store = await OfflineStore.create();
+
+      // 1. Defaults to 'light' (never auto-switches unexpectedly)
+      expect(store.loadThemeMode(), 'light');
+      expect(AppThemeMode.fromKey(null), AppThemeMode.light);
+      expect(AppThemeMode.fromKey('invalid'), AppThemeMode.light);
+      expect(AppThemeMode.fromKey('light'), AppThemeMode.light);
+      expect(AppThemeMode.fromKey('dark'), AppThemeMode.dark);
+      expect(AppThemeMode.fromKey('system'), AppThemeMode.system);
+
+      // 2. User decides to switch to dark
+      await store.saveThemeMode('dark');
+      expect(store.loadThemeMode(), 'dark');
+      expect(AppThemeMode.fromKey(store.loadThemeMode()), AppThemeMode.dark);
+      expect(AppThemeMode.dark.toFlutterThemeMode, ThemeMode.dark);
+
+      // 3. User decides to switch to system
+      await store.saveThemeMode('system');
+      expect(store.loadThemeMode(), 'system');
+      expect(AppThemeMode.fromKey(store.loadThemeMode()), AppThemeMode.system);
+      expect(AppThemeMode.system.toFlutterThemeMode, ThemeMode.system);
+
+      // 4. Validate Theme specifications
+      final lightTheme = AppTheme.lightTheme;
+      final darkTheme = AppTheme.darkTheme;
+      expect(lightTheme.brightness, Brightness.light);
+      expect(darkTheme.brightness, Brightness.dark);
+      expect(lightTheme.scaffoldBackgroundColor, AppColors.slateBg);
+      expect(darkTheme.scaffoldBackgroundColor, AppColors.darkScaffoldBg);
+      expect(darkTheme.cardTheme.color, AppColors.darkCardBg);
+      expect(darkTheme.colorScheme.primary, AppColors.darkAccent);
+    });
+
+    test('Bilingual Localization (ID / EN): AppLanguage, persistence and operational string mapping', () async {
+      SharedPreferences.setMockInitialValues({});
+      final store = await OfflineStore.create();
+
+      // 1. Defaults to Bahasa Indonesia ('id')
+      expect(store.loadLanguage(), 'id');
+      expect(AppLanguage.fromCode(null), AppLanguage.id);
+      expect(AppLanguage.fromCode('xyz'), AppLanguage.id);
+      expect(AppLanguage.fromCode('id'), AppLanguage.id);
+      expect(AppLanguage.fromCode('en'), AppLanguage.en);
+      expect(AppLanguage.fromCode('EN'), AppLanguage.en);
+
+      // 2. OfflineStore persistence
+      await store.saveLanguage('en');
+      expect(store.loadLanguage(), 'en');
+      expect(AppLanguage.fromCode(store.loadLanguage()), AppLanguage.en);
+      expect(AppLanguage.en.locale.languageCode, 'en');
+
+      await store.saveLanguage('id');
+      expect(store.loadLanguage(), 'id');
+      expect(AppLanguage.fromCode(store.loadLanguage()), AppLanguage.id);
+      expect(AppLanguage.id.locale.languageCode, 'id');
+
+      // 3. Operational string translations (ID vs EN)
+      final stringsId = AppStrings.of(AppLanguage.id);
+      final stringsEn = AppStrings.of(AppLanguage.en);
+
+      expect(stringsId.tripStatus('ASSIGNED'), 'Ditugaskan');
+      expect(stringsEn.tripStatus('ASSIGNED'), 'Assigned');
+
+      expect(stringsId.tripType('AIRPORT_PICKUP'), 'Jemput Bandara (KNO)');
+      expect(stringsEn.tripType('AIRPORT_PICKUP'), 'Airport Pickup (KNO)');
+
+      expect(stringsId.paymentStatus('PAID'), 'Lunas');
+      expect(stringsEn.paymentStatus('PAID'), 'Paid');
+
+      expect(stringsId.cashCustody('HELD_BY_DRIVER'), 'Tunai di Supir');
+      expect(stringsEn.cashCustody('HELD_BY_DRIVER'), 'Held by Driver');
+
+      expect(stringsId.tabDashboard, 'Beranda');
+      expect(stringsEn.tabDashboard, 'Dashboard');
+
+      expect(stringsId.tabDispatch, 'Jadwal');
+      expect(stringsEn.tabDispatch, 'Dispatch');
+
+      expect(stringsId.quickBooking, '+ Booking Cepat');
+      expect(stringsEn.quickBooking, '+ Quick Booking');
+
+      expect(stringsId.switchAccount, 'Ganti Akun');
+      expect(stringsEn.switchAccount, 'Switch Account');
+
+      // OperationalLabels delegation
+      expect(OperationalLabels.tripStatus('COMPLETED', AppLanguage.id), 'Selesai');
+      expect(OperationalLabels.tripStatus('COMPLETED', AppLanguage.en), 'Completed');
     });
   });
 }

@@ -30,6 +30,8 @@ class OfflineStore {
   static const _kLastSyncedAt = 'mt_last_synced_at_v1';
   static const _kFcmDeviceToken = 'mt_fcm_device_token_v1';
   static const _kFcmRuntimeConfig = 'mt_fcm_runtime_config_v1';
+  static const _kThemeMode = 'mt_theme_mode_v1';
+  static const _kLanguage = 'mt_language_v1';
 
   final SharedPreferences _prefs;
   final Uuid _uuid;
@@ -111,6 +113,20 @@ class OfflineStore {
     } else {
       await _prefs.setString(_kFcmRuntimeConfig, jsonEncode(config.toJson()));
     }
+  }
+
+  // --- User Theme Mode & Language Preferences ---
+
+  String loadThemeMode() => _prefs.getString(_kThemeMode) ?? 'light';
+
+  Future<void> saveThemeMode(String mode) async {
+    await _prefs.setString(_kThemeMode, mode.trim());
+  }
+
+  String loadLanguage() => _prefs.getString(_kLanguage) ?? 'id';
+
+  Future<void> saveLanguage(String lang) async {
+    await _prefs.setString(_kLanguage, lang.trim());
   }
 
   Future<NotificationItem> prependIncomingRemoteNotification({
