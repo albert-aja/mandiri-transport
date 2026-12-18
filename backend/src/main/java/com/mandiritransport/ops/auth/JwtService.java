@@ -1,6 +1,7 @@
 package com.mandiritransport.ops.auth;
 
 import com.mandiritransport.ops.auth.entity.AppUser;
+import com.mandiritransport.ops.customer.entity.CustomerAccount;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -49,6 +50,25 @@ public class JwtService {
                 .claim("role", user.getRole());
         if (driverId != null) {
             builder.claim("driverId", driverId);
+        }
+        JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
+        return jwtEncoder.encode(JwtEncoderParameters.from(header, builder.build())).getTokenValue();
+    }
+
+    public String generateCustomerToken(CustomerAccount account) {
+        Instant now = Instant.now();
+        JwtClaimsSet.Builder builder = JwtClaimsSet.builder()
+                .issuer("mandiri-transport-ops")
+                .subject(account.getId())
+                .issuedAt(now)
+                .expiresAt(now.plus(Duration.ofDays(30)))
+                .claim("username", account.getEmail())
+                .claim("fullName", account.getFullName())
+                .claim("phone", account.getPhone())
+                .claim("role", "CUSTOMER")
+                .claim("customerAccountId", account.getId());
+        if (account.getCustomerId() != null) {
+            builder.claim("customerId", account.getCustomerId());
         }
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
         return jwtEncoder.encode(JwtEncoderParameters.from(header, builder.build())).getTokenValue();

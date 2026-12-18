@@ -3,6 +3,8 @@ package com.mandiritransport.ops.auth;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.mandiritransport.ops.auth.entity.AppUser;
 import com.mandiritransport.ops.auth.mapper.AppUserMapper;
+import com.mandiritransport.ops.customer.entity.CustomerAccount;
+import com.mandiritransport.ops.customer.mapper.CustomerAccountMapper;
 import com.mandiritransport.ops.driver.entity.Driver;
 import com.mandiritransport.ops.driver.mapper.DriverMapper;
 import jakarta.servlet.FilterChain;
@@ -27,11 +29,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtService jwtService;
     private final AppUserMapper appUserMapper;
     private final DriverMapper driverMapper;
+    private final CustomerAccountMapper customerAccountMapper;
 
-    public JwtAuthenticationFilter(JwtService jwtService, AppUserMapper appUserMapper, DriverMapper driverMapper) {
+    public JwtAuthenticationFilter(JwtService jwtService,
+                                   AppUserMapper appUserMapper,
+                                   DriverMapper driverMapper,
+                                   CustomerAccountMapper customerAccountMapper) {
         this.jwtService = jwtService;
         this.appUserMapper = appUserMapper;
         this.driverMapper = driverMapper;
+        this.customerAccountMapper = customerAccountMapper;
     }
 
     @Override
@@ -45,23 +52,49 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 try {
                     Jwt jwt = jwtService.decodeToken(rawToken);
                     String subject = jwt.getSubject();
-                    AppUser user = resolveAppUser(subject);
-                    if (user != null && Boolean.TRUE.equals(user.getIsActive())) {
-                        String driverId = resolveDriverId(user.getId(), jwt.getClaimAsString("driverId"));
-                        SecurityUser principal = new SecurityUser(
-                                user.getId(),
-                                user.getUsername(),
-                                user.getFullName(),
-                                user.getPhone(),
-                                user.getRole(),
-                                driverId
-                        );
-                        List<SimpleGrantedAuthority> authorities = List.of(
-                                new SimpleGrantedAuthority("ROLE_" + user.getRole().toUpperCase())
-                        );
-                        UsernamePasswordAuthenticationToken auth =
-                                new UsernamePasswordAuthenticationToken(principal, rawToken, authorities);
-                        SecurityContextHolder.getContext().setAuthentication(auth);
+                    String roleClaim = jwt.getClaimAsString("role");
+
+                    if ("CUSTOMER".equalsIgnoreCase(roleClaim)) {
+                        CustomerAccount account = customerAccountMapper.selectById(subject);
+                        if (account != null && Boolean.TRUE.equals(account.getIsActive())) {
+                            SecurityUser principal = new SecurityUser(
+                                    account.getId(),
+                                    account.getEmail(),
+                                    account.getFullName(),
+                                    account.getPhone(),
+                                    "CUSTOMER",
+                                    null,
+                                    account.getCustomerId(),
+                                    account.getId()
+                            );
+                            List<SimpleGrantedAuthority> authorities = List.of(
+                                    new SimpleGrantedAuthority("ROLE_CUSTOMER")
+                            );
+                            UsernamePasswordAuthenticationToken auth =
+                                    new UsernamePasswordAuthenticationToken(principal, rawToken, authorities);
+                            SecurityContextHolder.getContext().setAuthentication(auth);
+                        }
+                    } else {
+                        AppUser user = resolveAppUser(subject);
+                        if (user != null && Boolean.TRUE.equals(user.getIsActive())) {
+                            String driverId = resolveDriverId(user.getId(), jwt.getClaimAsString("driverId"));
+                            SecurityUser principal = new SecurityUser(
+                                    user.getId(),
+                                    user.getUsername(),
+                                    user.getFullName(),
+                                    user.getPhone(),
+                                    user.getRole(),
+                                    driverId,
+                                    null,
+                                    null
+                            );
+                            List<SimpleGrantedAuthority> authorities = List.of(
+                                    new SimpleGrantedAuthority("ROLE_" + user.getRole().toUpperCase())
+                            );
+                            UsernamePasswordAuthenticationToken auth =
+                                    new UsernamePasswordAuthenticationToken(principal, rawToken, authorities);
+                            SecurityContextHolder.getContext().setAuthentication(auth);
+                        }
                     }
                 } catch (JwtException ignored) {
                     SecurityContextHolder.clearContext();

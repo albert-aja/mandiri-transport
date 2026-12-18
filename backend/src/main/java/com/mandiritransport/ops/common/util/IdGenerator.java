@@ -24,6 +24,10 @@ public final class IdGenerator {
         return buildCode("BKG", time);
     }
 
+    public static String requestCode(OffsetDateTime time) {
+        return buildCode("REQ", time);
+    }
+
     public static String tripCode(OffsetDateTime time) {
         return buildCode("TRP", time);
     }

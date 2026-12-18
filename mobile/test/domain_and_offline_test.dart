@@ -436,5 +436,56 @@ void main() {
       expect(OperationalLabels.tripStatus('COMPLETED', AppLanguage.id), 'Selesai');
       expect(OperationalLabels.tripStatus('COMPLETED', AppLanguage.en), 'Completed');
     });
+
+    test('FlightHelper.resolveKnoPickupMeetpoint maps terminal & gate metadata to KNO curbs', () {
+      // Domestic Gate 4 -> Pintu 4 / Tiang B5
+      final domGate4 = FlightHelper.resolveKnoPickupMeetpoint(
+        terminal: 'Terminal 1',
+        gate: 'Gate 4',
+        flightNumber: 'GA-190',
+        originAirport: 'CGK',
+      );
+      expect(domGate4.isInternational, false);
+      expect(domGate4.curbLabel, 'Pintu 4 / Tiang B5');
+      expect(domGate4.areaLabel, 'Area Kedatangan Domestik KNO');
+
+      // Domestic Gate 2 -> Pintu 2 / Tiang A3
+      final domGate2 = FlightHelper.resolveKnoPickupMeetpoint(
+        terminal: 'Domestik',
+        gate: '2',
+      );
+      expect(domGate2.isInternational, false);
+      expect(domGate2.curbLabel, 'Pintu 2 / Tiang A3');
+
+      // International Terminal 2 / MH -> Pintu 1 Internasional / Tiang C1
+      final intlGate1 = FlightHelper.resolveKnoPickupMeetpoint(
+        terminal: 'Terminal 2',
+        gate: 'Gate 1',
+        flightNumber: 'MH-860',
+        originAirport: 'KUL',
+      );
+      expect(intlGate1.isInternational, true);
+      expect(intlGate1.curbLabel, 'Pintu 1 Internasional / Tiang C1');
+      expect(intlGate1.areaLabel, 'Area Kedatangan Internasional KNO');
+
+      // Null gate fallback
+      final fallbackDom = FlightHelper.resolveKnoPickupMeetpoint();
+      expect(fallbackDom.curbLabel, 'Pintu 2 / Tiang B2');
+
+      // WhatsApp meetpoint message builder
+      final msg = FlightHelper.buildKnoMeetpointWhatsappMessage(
+        customerName: 'Ibu Ratna',
+        meetpoint: domGate4,
+        flightNumber: 'GA-190',
+        driverName: 'Bang Budi',
+        vehicleModel: 'Avanza Veloz',
+        vehiclePlate: 'BK 2299 MT',
+      );
+      expect(msg, contains('Ibu Ratna'));
+      expect(msg, contains('GA-190'));
+      expect(msg, contains('Pintu 4 / Tiang B5'));
+      expect(msg, contains('Bang Budi'));
+      expect(msg, contains('BK 2299 MT'));
+    });
   });
 }

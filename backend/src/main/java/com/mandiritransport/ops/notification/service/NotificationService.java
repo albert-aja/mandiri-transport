@@ -8,6 +8,8 @@ import com.mandiritransport.ops.auth.mapper.AppUserMapper;
 import com.mandiritransport.ops.common.exception.BusinessException;
 import com.mandiritransport.ops.common.util.GeoAndLinkUtils;
 import com.mandiritransport.ops.common.util.IdGenerator;
+import com.mandiritransport.ops.customer.entity.CustomerAccount;
+import com.mandiritransport.ops.customer.mapper.CustomerAccountMapper;
 import com.mandiritransport.ops.driver.entity.Driver;
 import com.mandiritransport.ops.driver.mapper.DriverMapper;
 import com.mandiritransport.ops.finance.entity.TripPayment;
@@ -64,6 +66,7 @@ public class NotificationService {
     private final VehicleDocumentMapper vehicleDocumentMapper;
     private final VehicleMaintenanceScheduleMapper maintenanceScheduleMapper;
     private final TripPaymentMapper tripPaymentMapper;
+    private final CustomerAccountMapper customerAccountMapper;
     private final PushNotificationGateway pushGateway;
 
     public NotificationService(NotificationMapper notificationMapper,
@@ -76,6 +79,7 @@ public class NotificationService {
                                VehicleDocumentMapper vehicleDocumentMapper,
                                VehicleMaintenanceScheduleMapper maintenanceScheduleMapper,
                                TripPaymentMapper tripPaymentMapper,
+                               CustomerAccountMapper customerAccountMapper,
                                PushNotificationGateway pushGateway) {
         this.notificationMapper = notificationMapper;
         this.settingMapper = settingMapper;
@@ -87,6 +91,7 @@ public class NotificationService {
         this.vehicleDocumentMapper = vehicleDocumentMapper;
         this.maintenanceScheduleMapper = maintenanceScheduleMapper;
         this.tripPaymentMapper = tripPaymentMapper;
+        this.customerAccountMapper = customerAccountMapper;
         this.pushGateway = pushGateway;
     }
 
@@ -263,14 +268,19 @@ public class NotificationService {
 
     public NotificationListDto listMyNotifications() {
         SecurityUser current = SecurityUtils.currentUser();
-        List<Notification> list = notificationMapper.selectList(new LambdaQueryWrapper<Notification>()
-                .ne(Notification::getStatus, "CANCELLED")
-                .and(w -> w.eq(Notification::getRecipientUserId, current.userId())
-                        .or(sub -> sub.isNull(Notification::getRecipientUserId)
-                                .eq(Notification::getRecipientRole, current.role())))
-                .orderByDesc(Notification::getScheduledFor)
-                .last("LIMIT 100"));
+        LambdaQueryWrapper<Notification> query = new LambdaQueryWrapper<Notification>()
+                .ne(Notification::getStatus, "CANCELLED");
 
+        if (current.isCustomer()) {
+            query.eq(Notification::getRecipientCustomerAccountId, current.customerAccountId());
+        } else {
+            query.and(w -> w.eq(Notification::getRecipientUserId, current.userId())
+                    .or(sub -> sub.isNull(Notification::getRecipientUserId)
+                            .eq(Notification::getRecipientRole, current.role())));
+        }
+        query.orderByDesc(Notification::getScheduledFor).last("LIMIT 100");
+
+        List<Notification> list = notificationMapper.selectList(query);
         long unread = list.stream().filter(n -> !Boolean.TRUE.equals(n.getIsRead())).count();
         return new NotificationListDto(unread, list);
     }
@@ -282,8 +292,14 @@ public class NotificationService {
         if (n == null) {
             throw BusinessException.notFound("Notifikasi tidak ditemukan.");
         }
-        if (n.getRecipientUserId() != null && !n.getRecipientUserId().equals(current.userId()) && !current.isOwner()) {
-            throw BusinessException.forbidden("Tidak dapat mengonfirmasi notifikasi pengguna lain.");
+        if (current.isCustomer()) {
+            if (n.getRecipientCustomerAccountId() != null && !n.getRecipientCustomerAccountId().equals(current.customerAccountId())) {
+                throw BusinessException.forbidden("Tidak dapat mengonfirmasi notifikasi pengguna lain.");
+            }
+        } else {
+            if (n.getRecipientUserId() != null && !n.getRecipientUserId().equals(current.userId()) && !current.isOwner()) {
+                throw BusinessException.forbidden("Tidak dapat mengonfirmasi notifikasi pengguna lain.");
+            }
         }
         n.setIsRead(true);
         n.setAcknowledgedAt(OffsetDateTime.now());
@@ -414,6 +430,45 @@ public class NotificationService {
         for (AppUser owner : listActiveOwners()) {
             createAndSendNotificationWithSummary(owner.getId(), "OWNER", reminderType, refType, refId,
                     title, body, OffsetDateTime.now(), true);
+        }
+    }
+
+    @Transactional
+    public void notifyCustomerImmediate(String customerAccountId, String reminderType, String refType, String refId, String title, String body) {
+        if (customerAccountId == null || customerAccountId.isBlank()) {
+            return;
+        }
+        OffsetDateTime now = OffsetDateTime.now();
+        Notification n = new Notification();
+        n.setId(IdGenerator.newId());
+        n.setRecipientCustomerAccountId(customerAccountId);
+        n.setRecipientRole("CUSTOMER");
+        n.setReminderType(reminderType);
+        n.setReferenceType(refType);
+        n.setReferenceId(refId);
+        n.setTitle(title);
+        n.setBody(body);
+        n.setScheduledFor(now);
+        n.setStatus("SENT");
+        n.setDispatchedAt(now);
+        n.setIsRead(false);
+        n.setFcmDeliveryStatus("IN_APP_ONLY");
+        n.setCreatedAt(now);
+        notificationMapper.insert(n);
+
+        CustomerAccount account = customerAccountMapper.selectById(customerAccountId);
+        if (account != null && account.getFcmToken() != null && !account.getFcmToken().isBlank()) {
+            PushDeliveryResult res = pushGateway.sendPush(
+                    account.getFcmToken(), n.getId(), reminderType, title, body, refType, refId
+            );
+            if (res.delivered()) {
+                n.setFcmDeliveryStatus("DELIVERED");
+                n.setFcmMessageId(res.messageId());
+            } else {
+                n.setFcmDeliveryStatus(res.tokenUnregistered() ? "FAILED_UNREGISTERED" : "FAILED");
+                n.setFcmError(res.errorMessage());
+            }
+            notificationMapper.updateById(n);
         }
     }
 

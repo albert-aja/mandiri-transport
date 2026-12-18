@@ -40,4 +40,20 @@ public final class SecurityUtils {
         }
         return su.driverId();
     }
+
+    public static SecurityUser requireCustomer() {
+        SecurityUser su = currentUser();
+        if (!su.isCustomer()) {
+            throw BusinessException.forbidden("Hanya CUSTOMER yang diizinkan melakukan tindakan ini.");
+        }
+        return su;
+    }
+
+    public static String requireCustomerAccountId() {
+        SecurityUser su = requireCustomer();
+        if (su.customerAccountId() == null || su.customerAccountId().isBlank()) {
+            throw BusinessException.forbidden("Sesi akun pelanggan tidak valid.");
+        }
+        return su.customerAccountId();
+    }
 }

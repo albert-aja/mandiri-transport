@@ -41,6 +41,8 @@ public class Booking {
     private BigDecimal agreedFare;
     private String specialInstructions;
     private String status;
+    private String requestId;
+    private String customerAccountId;
     private String createdBy;
     private String updatedBy;
     private OffsetDateTime createdAt;
@@ -106,6 +108,10 @@ public class Booking {
     public void setSpecialInstructions(String specialInstructions) { this.specialInstructions = specialInstructions; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+    public String getRequestId() { return requestId; }
+    public void setRequestId(String requestId) { this.requestId = requestId; }
+    public String getCustomerAccountId() { return customerAccountId; }
+    public void setCustomerAccountId(String customerAccountId) { this.customerAccountId = customerAccountId; }
     public String getCreatedBy() { return createdBy; }
     public void setCreatedBy(String createdBy) { this.createdBy = createdBy; }
     public String getUpdatedBy() { return updatedBy; }

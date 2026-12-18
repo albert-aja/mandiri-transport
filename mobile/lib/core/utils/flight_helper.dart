@@ -1,6 +1,18 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
+class KnoPickupMeetpoint {
+  final String curbLabel;
+  final String areaLabel;
+  final bool isInternational;
+
+  const KnoPickupMeetpoint({
+    required this.curbLabel,
+    required this.areaLabel,
+    required this.isInternational,
+  });
+}
+
 class FlightHelper {
   static String resolveAirlineName(String? flightNumber) {
     if (flightNumber == null || flightNumber.trim().isEmpty) {
@@ -126,5 +138,105 @@ class FlightHelper {
       'DIVERTED' => Icons.alt_route_rounded,
       _ => Icons.schedule_rounded,
     };
+  }
+
+  static KnoPickupMeetpoint resolveKnoPickupMeetpoint({
+    String? terminal,
+    String? gate,
+    String? flightNumber,
+    String? originAirport,
+  }) {
+    final normTerminal = (terminal ?? '').trim().toLowerCase();
+    final normOrigin = (originAirport ?? '').trim().toUpperCase();
+    final normFlight = (flightNumber ?? '')
+        .replaceAll(RegExp(r'[^A-Za-z0-9]'), '')
+        .toUpperCase();
+
+    const internationalOrigins = {'KUL', 'SIN', 'PEN', 'BKK', 'DMK', 'LGK'};
+    final isInternational =
+        normTerminal.contains('interna') ||
+        normTerminal.contains('t2') ||
+        normTerminal.contains('terminal 2') ||
+        internationalOrigins.contains(normOrigin) ||
+        normFlight.startsWith('MH') ||
+        normFlight.startsWith('SQ') ||
+        normFlight.startsWith('AK') ||
+        normFlight.startsWith('TR');
+
+    final areaLabel = isInternational
+        ? 'Area Kedatangan Internasional KNO'
+        : 'Area Kedatangan Domestik KNO';
+
+    final rawGate = (gate ?? '').trim();
+    if (rawGate.isEmpty) {
+      return KnoPickupMeetpoint(
+        curbLabel: isInternational
+            ? 'Pintu Kedatangan Internasional / Tiang C1'
+            : 'Pintu 2 / Tiang B2',
+        areaLabel: areaLabel,
+        isInternational: isInternational,
+      );
+    }
+
+    final digitMatch = RegExp(r'\d+').firstMatch(rawGate);
+    if (digitMatch != null) {
+      final numVal = int.tryParse(digitMatch.group(0)!);
+      if (numVal != null && numVal > 0) {
+        if (isInternational) {
+          return KnoPickupMeetpoint(
+            curbLabel: 'Pintu $numVal Internasional / Tiang C$numVal',
+            areaLabel: areaLabel,
+            isInternational: true,
+          );
+        }
+        final pillarZone = numVal <= 3 ? 'A' : 'B';
+        return KnoPickupMeetpoint(
+          curbLabel: 'Pintu $numVal / Tiang $pillarZone${numVal + 1}',
+          areaLabel: areaLabel,
+          isInternational: false,
+        );
+      }
+    }
+
+    final cleanToken = rawGate
+        .replaceAll(RegExp(r'^(gate|pintu)\s*', caseSensitive: false), '')
+        .trim()
+        .toUpperCase();
+    return KnoPickupMeetpoint(
+      curbLabel: cleanToken.isEmpty
+          ? (isInternational
+                ? 'Pintu Kedatangan Internasional / Tiang C1'
+                : 'Pintu 2 / Tiang B2')
+          : 'Pintu Kedatangan / Tiang $cleanToken',
+      areaLabel: areaLabel,
+      isInternational: isInternational,
+    );
+  }
+
+  static String buildKnoMeetpointWhatsappMessage({
+    required String customerName,
+    required KnoPickupMeetpoint meetpoint,
+    String? flightNumber,
+    String? driverName,
+    String? vehicleModel,
+    String? vehiclePlate,
+  }) {
+    final flightPart = (flightNumber != null && flightNumber.trim().isNotEmpty)
+        ? ' untuk penerbangan ${flightNumber.trim()}'
+        : '';
+    final driverPart = (driverName != null && driverName.trim().isNotEmpty)
+        ? ' (${driverName.trim()})'
+        : '';
+    final vehicleParts = <String>[
+      if (vehicleModel != null && vehicleModel.trim().isNotEmpty)
+        vehicleModel.trim(),
+      if (vehiclePlate != null && vehiclePlate.trim().isNotEmpty)
+        '(${vehiclePlate.trim()})',
+    ];
+    final vehiclePart = vehicleParts.isNotEmpty
+        ? ' Armada: ${vehicleParts.join(' ')}.'
+        : '';
+
+    return 'Halo $customerName, supir Mandiri Transport$driverPart siap menjemput Anda$flightPart. Silakan menuju titik jemput Bandara KNO: ${meetpoint.curbLabel} (${meetpoint.areaLabel}).$vehiclePart';
   }
 }

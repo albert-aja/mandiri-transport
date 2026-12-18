@@ -80,6 +80,7 @@ public class FinanceController {
     }
 
     @GetMapping("/cost-formulas")
+    @PreAuthorize("hasRole('OWNER')")
     public ApiResponse<List<CostFormulaVersionDto>> listCostFormulas() {
         return ApiResponse.ok(costEngineService.listFormulaVersions());
     }

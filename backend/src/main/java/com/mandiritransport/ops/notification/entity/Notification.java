@@ -12,6 +12,7 @@ public class Notification {
     @TableId(type = IdType.INPUT)
     private String id;
     private String recipientUserId;
+    private String recipientCustomerAccountId;
     private String recipientRole;
     private String reminderType;
     private String referenceType;
@@ -32,6 +33,8 @@ public class Notification {
     public void setId(String id) { this.id = id; }
     public String getRecipientUserId() { return recipientUserId; }
     public void setRecipientUserId(String recipientUserId) { this.recipientUserId = recipientUserId; }
+    public String getRecipientCustomerAccountId() { return recipientCustomerAccountId; }
+    public void setRecipientCustomerAccountId(String recipientCustomerAccountId) { this.recipientCustomerAccountId = recipientCustomerAccountId; }
     public String getRecipientRole() { return recipientRole; }
     public void setRecipientRole(String recipientRole) { this.recipientRole = recipientRole; }
     public String getReminderType() { return reminderType; }

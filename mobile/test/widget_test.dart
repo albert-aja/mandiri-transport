@@ -406,6 +406,7 @@ void main() {
 
       expect(find.textContaining('Jadwal Penerbangan Hari Ini'), findsOneWidget);
       expect(find.text('GA-190'), findsWidgets);
+      expect(find.text('WA Titik Jemput: Pintu 4 / Tiang B5'), findsWidgets);
       expect(find.text('JADWAL RESMI'), findsWidgets);
       expect(find.text('ESTIMASI KINI'), findsWidgets);
       expect(find.text('AKTUAL TIBA'), findsWidgets);

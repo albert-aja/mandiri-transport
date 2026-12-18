@@ -544,7 +544,57 @@ class _TodayFlightCard extends ConsumerWidget {
                   ],
                 ),
 
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
+                Builder(
+                  builder: (_) {
+                    final meetpoint = FlightHelper.resolveKnoPickupMeetpoint(
+                      terminal: info?.terminal,
+                      gate: info?.gate,
+                      flightNumber: flightNo,
+                      originAirport: info?.originAirport,
+                    );
+                    final meetpointMsg =
+                        FlightHelper.buildKnoMeetpointWhatsappMessage(
+                      customerName: trip.customerName,
+                      meetpoint: meetpoint,
+                      flightNumber: flightNo,
+                      driverName: trip.driverName,
+                      vehicleModel: trip.vehicleModel,
+                      vehiclePlate: trip.vehiclePlate,
+                    );
+                    return Align(
+                      alignment: Alignment.centerLeft,
+                      child: ActionChip(
+                        avatar: const Icon(
+                          Icons.chat_rounded,
+                          size: 16,
+                          color: AppColors.emerald,
+                        ),
+                        backgroundColor: AppColors.emeraldSoft,
+                        side: const BorderSide(
+                          color: AppColors.emerald,
+                          width: 1,
+                        ),
+                        label: Text(
+                          'WA Titik Jemput: ${meetpoint.curbLabel}',
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.emerald,
+                          ),
+                        ),
+                        onPressed: () => DeepLinks.launchExternal(
+                          DeepLinks.buildWhatsappUrl(
+                            phone: trip.customerPhone,
+                            message: meetpointMsg,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+
+                const SizedBox(height: 10),
                 // Action Buttons: Detail, KNO Signboard, Maps & WA
                 Row(
                   children: [
@@ -817,6 +867,57 @@ class _FlightBookingDetailView extends ConsumerWidget {
 
           // Action buttons
           if (trip.tripType == 'AIRPORT_PICKUP' || trip.flightNumber != null) ...[
+            Builder(
+              builder: (_) {
+                final meetpoint = FlightHelper.resolveKnoPickupMeetpoint(
+                  terminal: info?.terminal,
+                  gate: info?.gate,
+                  flightNumber: flightNo,
+                  originAirport: info?.originAirport,
+                );
+                final meetpointMsg =
+                    FlightHelper.buildKnoMeetpointWhatsappMessage(
+                  customerName: trip.customerName,
+                  meetpoint: meetpoint,
+                  flightNumber: flightNo,
+                  driverName: trip.driverName,
+                  vehicleModel: trip.vehicleModel,
+                  vehiclePlate: trip.vehiclePlate,
+                );
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: ActionChip(
+                      avatar: const Icon(
+                        Icons.place_rounded,
+                        size: 17,
+                        color: AppColors.emerald,
+                      ),
+                      backgroundColor: AppColors.emeraldSoft,
+                      side: const BorderSide(
+                        color: AppColors.emerald,
+                        width: 1.2,
+                      ),
+                      label: Text(
+                        'WA Titik Jemput KNO: ${meetpoint.curbLabel}',
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.emerald,
+                        ),
+                      ),
+                      onPressed: () => DeepLinks.launchExternal(
+                        DeepLinks.buildWhatsappUrl(
+                          phone: trip.customerPhone,
+                          message: meetpointMsg,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(

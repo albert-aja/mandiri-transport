@@ -8,6 +8,7 @@ import '../../data/models/models.dart';
 import '../localization/app_strings.dart';
 import '../theme/app_theme.dart';
 import '../utils/deep_links.dart';
+import '../utils/flight_helper.dart';
 import '../utils/formatters.dart';
 
 class OperationalLabels {
@@ -252,6 +253,63 @@ Future<void> showWhatsappTemplatePickerSheet({
                 ),
               ),
               const SizedBox(height: 14),
+              if (trip != null &&
+                  (trip.tripType == 'AIRPORT_PICKUP' ||
+                      trip.flightNumber != null ||
+                      trip.flightInfo != null)) ...[
+                Builder(
+                  builder: (_) {
+                    final meetpoint = FlightHelper.resolveKnoPickupMeetpoint(
+                      terminal: trip.flightInfo?.terminal,
+                      gate: trip.flightInfo?.gate,
+                      flightNumber:
+                          trip.flightInfo?.flightNumber ?? trip.flightNumber,
+                      originAirport: trip.flightInfo?.originAirport,
+                    );
+                    final meetpointMsg =
+                        FlightHelper.buildKnoMeetpointWhatsappMessage(
+                      customerName: customerName,
+                      meetpoint: meetpoint,
+                      flightNumber:
+                          trip.flightInfo?.flightNumber ?? trip.flightNumber,
+                      driverName: trip.driverName,
+                      vehicleModel: trip.vehicleModel,
+                      vehiclePlate: trip.vehiclePlate,
+                    );
+                    final meetpointWaUrl = DeepLinks.buildWhatsappUrl(
+                      phone: recipientPhone,
+                      message: meetpointMsg,
+                    );
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: ActionChip(
+                        avatar: const Icon(
+                          Icons.place_rounded,
+                          size: 18,
+                          color: AppColors.emerald,
+                        ),
+                        backgroundColor: AppColors.emeraldSoft,
+                        side: const BorderSide(
+                          color: AppColors.emerald,
+                          width: 1.2,
+                        ),
+                        label: Text(
+                          '1-Tap Titik Jemput KNO: ${meetpoint.curbLabel}',
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.emerald,
+                          ),
+                        ),
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          DeepLinks.launchExternal(meetpointWaUrl);
+                        },
+                      ),
+                    );
+                  },
+                ),
+              ],
               Flexible(
                 child: ListView.separated(
                   shrinkWrap: true,
